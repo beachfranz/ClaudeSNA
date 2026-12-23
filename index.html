@@ -373,10 +373,14 @@
 .sna .sna-tk-f { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sna .sna-tk-s { font-size: .6875rem; font-family: var(--sna-display); letter-spacing: .08em; text-transform: uppercase; }
 .sna .sna-tk-s0 { color: var(--sna-teal); } .sna .sna-tk-s1 { color: #a8740c; } .sna .sna-tk-s2 { color: var(--sna-tomato); }
-.sna .sna-tk-main { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: 1rem; align-items: start; }
-.sna .sna-tk-ranks { display: grid; gap: .9rem; min-width: 0; }
+.sna .sna-tk-main { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); gap: 1rem; }
+.sna .sna-tk-ranks { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
+.sna .sna-tk-ranks .sna-tk-board { margin-top: auto; grid-template-columns: minmax(0, 1fr); font-size: .75rem; min-height: 9.6rem; align-content: end; }
+.sna .sna-tk-ranks .sna-tk-board li { gap: .4rem; }
+.sna .sna-tk-ranks .sna-tk-t, .sna .sna-tk-ranks .sna-tk-s { white-space: nowrap; }
+.sna .sna-tk-ranks .sna-tk-s { font-size: .625rem; letter-spacing: .02em; }
 .sna .sna-tk-ranks h3 { margin: 0 0 .3rem; font-family: var(--sna-display); font-weight: 500; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--sna-muted); }
-.sna .sna-tk-right { display: grid; gap: .8rem; min-width: 0; }
+.sna .sna-tk-right { min-width: 0; }
 .sna .sna-tk-rank { position: relative; margin: 0; padding: 0; list-style: none; font-size: .75rem; font-variant-numeric: tabular-nums; }
 .sna .sna-tk-rank li { position: absolute; inset: 0 0 auto 0; height: 20px; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 3rem 2.4rem 2.5rem; gap: .35rem; align-items: center; background: var(--sna-ground); transition: transform .65s cubic-bezier(.3, .8, .3, 1); }
 .sna .sna-tk-rank li.sna-tk-up { z-index: 2; }
@@ -390,7 +394,6 @@
 @media (max-width: 860px) {
   .sna .sna-tk-main { grid-template-columns: minmax(0, 1fr); }
   .sna .sna-tk-right { order: -1; }
-  .sna .sna-tk-ranks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem 1.5rem; align-items: start; }
 }
 @media (prefers-reduced-motion: reduce) { .sna .sna-tk-rank li, .sna .sna-tk-rb i { transition: none; } }
 .sna #airline-table td[data-col="hassle"] { font-weight: 700; }
@@ -624,10 +627,10 @@
     <div class="sna-tk-ranks" data-source="takeoffs airports">
       <div><h3 id="tk-ra-h">On time by airline</h3><ul class="sna-tk-rank" id="tk-ra" aria-labelledby="tk-ra-h"></ul></div>
       <div hidden><h3 id="tk-rd-h">On time by airport</h3><ul class="sna-tk-rank" id="tk-rd" aria-labelledby="tk-rd-h"></ul></div>
+      <ul class="sna-tk-board" id="tk-board" data-source="takeoffs"></ul>
     </div>
     <div class="sna-tk-right">
     <div class="sna-card sna-tk-stage" data-source="takeoffs airports"><canvas id="tk-map" role="img" aria-label="Animated map of flights leaving SNA for their destinations. On-time flights smile, delayed flights frown, cancelled flights cry at the gate. Each destination is a pie chart of its on-time, delayed and cancelled flights so far."></canvas></div>
-    <ul class="sna-tk-board" id="tk-board" data-source="takeoffs"></ul>
     </div>
     </div>
     <p class="sna-chart-note">Each destination is a pie of its flights so far: teal on time, yellow delayed, red cancelled. Bigger pies mean more flights. The list ranks airlines by share on time so far, best first, with on-time flights over total; ties go to whoever has more flights. Cancelled flights count as not on time. Delayed means the flight arrived 15 minutes or more behind schedule. Cancelled flights never leave the gate. Flight time is taxi-out plus time in the air. One Delta flight to Seattle scheduled that day left 15 hours late, on August 1, and is left out.</p>
@@ -1157,7 +1160,7 @@ const takeoffs = (() => {
     const gone = P.filter((p) => now >= (p.mood === 2 ? p.sched : p.dep));
     if (gone.length !== lastBoard) {
       lastBoard = gone.length;
-      $('#tk-board').replaceChildren(...gone.slice(-6).reverse().map((p) => { const li = el('li'); const mk = (c, x) => { const s = el('span', c); s.textContent = x; return s; }; li.append(mk('sna-tk-t', tkClock(p.mood === 2 ? p.sched : p.dep)), mk('sna-tk-f', p.airline + ' ' + p.flight + ' to ' + p.dest), mk('sna-tk-s sna-tk-s' + p.mood, p.mood === 2 ? 'Cancelled' : p.mood === 1 ? 'Late ' + p.late + ' min' : 'On time')); return li; }));
+      $('#tk-board').replaceChildren(...gone.slice(-6).reverse().map((p) => { const li = el('li'); const mk = (c, x) => { const s = el('span', c); s.textContent = x; return s; }; li.append(mk('sna-tk-t', tkClock(p.mood === 2 ? p.sched : p.dep)), mk('sna-tk-f', p.airline + ' ' + p.flight + ' to ' + p.dest), mk('sna-tk-s sna-tk-s' + p.mood, p.mood === 2 ? 'Cancelled' : p.mood === 1 ? '+' + p.late + ' min' : 'On time')); return li; }));
     }
     if (document.activeElement !== $('#tk-scrub')) $('#tk-scrub').value = Math.round((now - T0) / (T1 - T0) * 1000);
   }
