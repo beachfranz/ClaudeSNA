@@ -600,9 +600,9 @@
       <input id="tk-scrub" type="range" min="0" max="1000" value="0" aria-label="Time of day">
       <div class="sna-tk-speeds" role="group" aria-label="Speed"><button class="sna-reset sna-tk-speed" type="button" data-s="0.5" aria-pressed="false">&frac12;&times;</button><button class="sna-reset sna-tk-speed" type="button" data-s="1" aria-pressed="false">1&times;</button><button class="sna-reset sna-tk-speed" type="button" data-s="3" aria-pressed="true">3&times;</button></div>
     </div>
-    <div class="sna-card sna-tk-stage" data-source="takeoffs airports"><canvas id="tk-map" role="img" aria-label="Animated map of flights leaving SNA for their destinations. On-time flights smile, delayed flights frown, cancelled flights cry at the gate."></canvas></div>
+    <div class="sna-card sna-tk-stage" data-source="takeoffs airports"><canvas id="tk-map" role="img" aria-label="Animated map of flights leaving SNA for their destinations. On-time flights smile, delayed flights frown, cancelled flights cry at the gate. Each destination is a pie chart of its on-time, delayed and cancelled flights so far."></canvas></div>
     <ul class="sna-tk-board" id="tk-board" data-source="takeoffs"></ul>
-    <p class="sna-chart-note">Delayed means the flight arrived 15 minutes or more behind schedule. Cancelled flights never leave the gate. Flight time is taxi-out plus time in the air. One Delta flight to Seattle scheduled that day left 15 hours late, on August 1, and is left out.</p>
+    <p class="sna-chart-note">Each destination is a pie of its flights so far: teal on time, yellow delayed, red cancelled. Bigger pies mean more flights. Delayed means the flight arrived 15 minutes or more behind schedule. Cancelled flights never leave the gate. Flight time is taxi-out plus time in the air. One Delta flight to Seattle scheduled that day left 15 hours late, on August 1, and is left out.</p>
   </section>
 
   <div class="sna-detailbar"><button class="sna-reset sna-details-btn" type="button" id="sna-details-btn" aria-expanded="false" aria-controls="sna-details">Details</button></div>
@@ -1067,20 +1067,26 @@ const takeoffs = (() => {
     if (borders) { cx.strokeStyle = C.paper; cx.lineWidth = 1; cx.stroke(borders); }
     cx.strokeStyle = C.line; cx.lineWidth = 1; cx.stroke(nation);
     const live = [], crying = [], n = [0, 0, 0], landed = {}, done = {}; let air = 0;
+    const tally = (p) => { (done[p.dest] = done[p.dest] || [0, 0, 0])[p.mood]++; };
     P.forEach((p) => {
-      if (p.mood === 2) { if (now >= p.sched) { n[2]++; crying.push(p); } return; }
+      if (p.mood === 2) { if (now >= p.sched) { n[2]++; crying.push(p); tally(p); } return; }
       if (now < p.dep) return;
       n[p.mood]++;
       const u = (now - p.dep) / p.dur;
-      if (u >= 1) { done[p.dest] = (done[p.dest] || 0) + 1; landed[p.dest] = Math.max(landed[p.dest] || 0, 1 - (now - p.dep - p.dur) / 25); return; }
+      if (u >= 1) { tally(p); landed[p.dest] = Math.max(landed[p.dest] || 0, 1 - (now - p.dep - p.dur) / 25); return; }
       air++; live.push([p, u]);
     });
     live.forEach(([p, u]) => { const e = ease(u); cx.beginPath(); cx.moveTo(SNA[0], SNA[1]); for (let s = 1; s <= 16; s++) { const q = at(p, e * s / 16); cx.lineTo(q[0], q[1]); } cx.strokeStyle = [C.teal, C.mustard][p.mood]; cx.globalAlpha = .35; cx.lineWidth = 1.4 / Math.max(K, .6); cx.stroke(); cx.globalAlpha = 1; });
     cx.textAlign = 'center'; cx.font = '500 ' + Math.max(10, 10.5 / Math.max(K, .55)) + 'px Futura, "Century Gothic", "Trebuchet MS", sans-serif';
     Object.keys(AP).forEach((k) => {
-      const a = AP[k], hit = landed[k] > 0 ? landed[k] : 0, dot = done[k] ? 2.8 * Math.sqrt(done[k]) : 2;
+      const a = AP[k], hit = landed[k] > 0 ? landed[k] : 0, pie = done[k], sum = pie ? pie[0] + pie[1] + pie[2] : 0, dot = sum ? 3.22 * Math.sqrt(sum) : 2.3;
       if (hit) { cx.beginPath(); cx.arc(a[0], a[1], dot + 2 + (1 - hit) * 16, 0, 7); cx.strokeStyle = C.teal; cx.globalAlpha = hit; cx.lineWidth = 2; cx.stroke(); cx.globalAlpha = 1; }
-      cx.beginPath(); cx.arc(a[0], a[1], k === 'SNA' ? 5.5 : dot, 0, 7); cx.fillStyle = k === 'SNA' ? C.tomato : C.ink; cx.fill();
+      if (sum) {
+        // each destination is a pie of its flights so far: on time, delayed, cancelled, clockwise from the top
+        let from = -Math.PI / 2;
+        pie.forEach((c, m) => { if (!c) return; const to = from + c / sum * 2 * Math.PI; cx.beginPath(); if (c < sum) cx.moveTo(a[0], a[1]); cx.arc(a[0], a[1], dot, from, to); cx.closePath(); cx.fillStyle = [C.teal, C.mustard, C.tomato][m]; cx.fill(); from = to; });
+        cx.beginPath(); cx.arc(a[0], a[1], dot, 0, 7); cx.strokeStyle = C.paper; cx.lineWidth = 1; cx.stroke();
+      } else { cx.beginPath(); cx.arc(a[0], a[1], k === 'SNA' ? 5.5 : dot, 0, 7); cx.fillStyle = k === 'SNA' ? C.tomato : C.ink; cx.fill(); }
       if (W > 520 || k === 'SNA') { cx.fillStyle = C.ink; cx.fillText(k, a[0], a[1] + (k === 'SNA' ? 22 : -dot - 5)); }
     });
     crying.forEach((p) => { const rise = Math.min(1, (now - p.sched) / 12), r = R * 1.5, tx = Math.max(r * 2.4, SNA[0] - 52) + Math.floor(p.seat / 3) * r * 4.6, ty = SNA[1] + 66 + (p.seat % 3) * r * 3.5; const x = SNA[0] + (tx - SNA[0]) * ease(rise), y = SNA[1] + (ty - SNA[1]) * ease(rise); face(cx, x, y + Math.sin(t / 130 + p.seat) * 1.5, r, 2, t / 16); cx.fillStyle = C.tomato; cx.fillText(p.code + ' ' + p.flight, x, y + r * 2.6); });
