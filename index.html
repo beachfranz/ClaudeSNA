@@ -644,7 +644,7 @@
     <div class="sna-card sna-tk-stage" data-source="takeoffs airports"><canvas id="tk-map" role="img" aria-label="Animated map of flights leaving SNA for their destinations. On-time flights smile, delayed flights frown, cancelled flights cry at the gate. Each destination is a pie chart of its on-time, delayed and cancelled flights so far."></canvas></div>
     </div>
     </div>
-    <p class="sna-chart-note">Each destination is a pie of its flights so far: teal on time, yellow delayed, red cancelled. Bigger pies mean more flights. Click a destination to see only its flights in the table; click it again to see them all. The list ranks airlines by share on time so far, best first, with on-time flights over total; ties go to whoever has more flights. Cancelled flights count as not on time. Delayed means the flight arrived 15 minutes or more behind schedule. Cancelled flights never leave the gate. Flight time is taxi-out plus time in the air. One Delta flight to Seattle scheduled that day left 15 hours late, on August 1, and is left out.</p>
+    <p class="sna-chart-note">Each destination is a pie of its flights so far: teal on time, yellow delayed, red cancelled. Bigger pies mean more flights. Click a destination to see only its flights in the table; click it again to see them all. The list ranks airlines by share on time so far, best first, with on-time flights over total; ties go to whoever got there first. Cancelled flights count as not on time. Delayed means the flight arrived 15 minutes or more behind schedule. Cancelled flights never leave the gate. Flight time is taxi-out plus time in the air. One Delta flight to Seattle scheduled that day left 15 hours late, on August 1, and is left out.</p>
   </section>
 
   <div class="sna-detailbar"><button class="sna-reset sna-details-btn" type="button" id="sna-details-btn" aria-expanded="false" aria-controls="sna-details">Details</button></div>
@@ -1104,7 +1104,7 @@ const takeoffs = (() => {
   const tkClock = (m) => { m = Math.round(m); const h = Math.floor(m / 60) % 24, mm = m % 60; return ((h + 11) % 12 + 1) + ':' + String(mm).padStart(2, '0') + (h < 12 ? ' AM' : ' PM') + (m >= 1440 ? ' +1' : ''); };
   function size() { const w = cv.clientWidth; if (!w) return; const dpr = window.devicePixelRatio || 1; W = w; K = w / 960; cv.width = Math.round(w * dpr); cv.height = Math.round(w * 590 / 960 * dpr); cx.setTransform(dpr * K, 0, 0, dpr * K, 0, 0); R = Math.min(20, 8.5 * Math.max(1, 560 / w)); }
   // a ranked list whose rows slide to their new places when the order changes
-  function ranker(id) {
+  function ranker(id, field) {
     const ul = $(id), H = 20; let rows = [], last = '';
     return {
       set(items) {
@@ -1114,7 +1114,7 @@ const takeoffs = (() => {
           if (logo) { const im = el('img'); im.src = logo; im.alt = ''; n.append(im); }
           if (code) { const b = el('b'); b.textContent = code; n.append(b); }
           n.append(name); n.title = name; bar.append(fill); li.append(n, bar, pct, cnt);
-          return { key, li, fill, pct, cnt, pos: -1 };
+          return { key, li, fill, pct, cnt, pos: -1, ends: P.filter((p) => p[field] === key).sort((a, b) => a.end - b.end) };
         }).sort((a, b) => a.key < b.key ? -1 : 1);
         ul.style.height = rows.length * H + 'px'; ul.replaceChildren(...rows.map((o) => o.li));
       },
@@ -1122,8 +1122,12 @@ const takeoffs = (() => {
         const s = JSON.stringify(tallies);
         if (s === last) return;
         last = s;
-        rows.forEach((o) => { const c = tallies[o.key] || [0, 0, 0]; o.ok = c[0]; o.n = c[0] + c[1] + c[2]; o.share = o.n ? o.ok / o.n : -1; });
-        rows.slice().sort((a, b) => b.share - a.share || b.n - a.n || (a.key < b.key ? -1 : 1)).forEach((o, i) => {
+        rows.forEach((o) => { const c = tallies[o.key] || [0, 0, 0]; o.ok = c[0]; o.n = c[0] + c[1] + c[2]; o.share = o.n ? o.ok / o.n : -1;
+          // when this row reached its present share: on a tie, whoever was there first stays ahead
+          let ok = 0, n = 0, was = -1; o.since = 0;
+          o.ends.forEach((p) => { if (p.end > now) return; n++; if (!p.mood) ok++; if (ok / n !== was) { was = ok / n; o.since = p.end; } });
+        });
+        rows.slice().sort((a, b) => b.share - a.share || a.since - b.since || (a.key < b.key ? -1 : 1)).forEach((o, i) => {
           o.li.classList.toggle('sna-tk-none', !o.n);
           o.fill.style.width = (o.n ? o.share * 100 : 0) + '%';
           o.pct.textContent = o.n ? Math.round(o.share * 100) + '%' : '\u2014';
@@ -1169,7 +1173,7 @@ const takeoffs = (() => {
     $('#tk-clear').addEventListener('click', () => filter(null));
     return { update, filter, get only() { return only; }, reset() { shown = -1; } };
   })();
-  const rankA = ranker('#tk-ra'), rankD = ranker('#tk-rd');
+  const rankA = ranker('#tk-ra', 'airline'), rankD = ranker('#tk-rd', 'dest');
   function draw(t) {
     cx.clearRect(0, 0, 960, 590);
     cx.fillStyle = C.land; cx.fill(nation);
@@ -1257,7 +1261,7 @@ const takeoffs = (() => {
         return { a, mood, code: r.airline_code, airline: r.airline, flight: Number(r.flight), dest: r.dest, sched: Number(r.sched_dep_min), dep: Number(r.dep_min), dur: Math.max(1, Number(r.flight_min)), late: Number(r.arr_delay_min),
           cxp: SNA[0] + dx / 2 + (dy / len) * bow, cyp: SNA[1] + dy / 2 - (dx / len) * bow, seat: mood === 2 ? seats++ : -1 };
       }).sort((x, y) => x.dep - y.dep);
-      P.forEach((p) => { p.time = p.mood === 2 ? p.sched : p.dep; p.city = (airports.find((a) => a.code === p.dest) || {}).city || p.dest; });
+      P.forEach((p) => { p.time = p.mood === 2 ? p.sched : p.dep; p.end = p.mood === 2 ? p.sched : p.dep + p.dur; p.city = (airports.find((a) => a.code === p.dest) || {}).city || p.dest; });
       if (!P.length) return;
       const city = Object.fromEntries(airports.map((a) => [a.code, a.city]));
       rankA.set([...new Set(P.map((p) => p.airline))].map((a) => [a, '', a, ((window.SNA_LOGOS || {})[a] || {}).png]));
