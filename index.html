@@ -623,14 +623,14 @@
     <div class="sna-tk-main">
     <div class="sna-tk-ranks" data-source="takeoffs airports">
       <div><h3 id="tk-ra-h">On time by airline</h3><ul class="sna-tk-rank" id="tk-ra" aria-labelledby="tk-ra-h"></ul></div>
-      <div><h3 id="tk-rd-h">On time by airport</h3><ul class="sna-tk-rank" id="tk-rd" aria-labelledby="tk-rd-h"></ul></div>
+      <div hidden><h3 id="tk-rd-h">On time by airport</h3><ul class="sna-tk-rank" id="tk-rd" aria-labelledby="tk-rd-h"></ul></div>
     </div>
     <div class="sna-tk-right">
     <div class="sna-card sna-tk-stage" data-source="takeoffs airports"><canvas id="tk-map" role="img" aria-label="Animated map of flights leaving SNA for their destinations. On-time flights smile, delayed flights frown, cancelled flights cry at the gate. Each destination is a pie chart of its on-time, delayed and cancelled flights so far."></canvas></div>
     <ul class="sna-tk-board" id="tk-board" data-source="takeoffs"></ul>
     </div>
     </div>
-    <p class="sna-chart-note">Each destination is a pie of its flights so far: teal on time, yellow delayed, red cancelled. Bigger pies mean more flights. The lists rank airlines and airports by share on time so far, best first, with on-time flights over total; ties go to whoever has more flights. Cancelled flights count as not on time. Delayed means the flight arrived 15 minutes or more behind schedule. Cancelled flights never leave the gate. Flight time is taxi-out plus time in the air. One Delta flight to Seattle scheduled that day left 15 hours late, on August 1, and is left out.</p>
+    <p class="sna-chart-note">Each destination is a pie of its flights so far: teal on time, yellow delayed, red cancelled. Bigger pies mean more flights. The list ranks airlines by share on time so far, best first, with on-time flights over total; ties go to whoever has more flights. Cancelled flights count as not on time. Delayed means the flight arrived 15 minutes or more behind schedule. Cancelled flights never leave the gate. Flight time is taxi-out plus time in the air. One Delta flight to Seattle scheduled that day left 15 hours late, on August 1, and is left out.</p>
   </section>
 
   <div class="sna-detailbar"><button class="sna-reset sna-details-btn" type="button" id="sna-details-btn" aria-expanded="false" aria-controls="sna-details">Details</button></div>
