@@ -371,6 +371,10 @@
 .sna .sna-tk-ranks { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
 .sna .sna-tk-ranks h3 { margin: 0 0 .3rem; font-family: var(--sna-display); font-weight: 500; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--sna-muted); }
 .sna .sna-tk-flights { flex: 1 1 0; min-height: 7rem; display: flex; flex-direction: column; }
+.sna .sna-tk-flights h3 { display: flex; align-items: center; gap: .5rem; min-height: 1.25rem; }
+.sna #tk-clear { font: 400 .75rem var(--sna-body); letter-spacing: 0; text-transform: none; color: var(--sna-paper); background: var(--sna-ink); border: 0; border-radius: 999px; padding: .1rem .55rem; cursor: pointer; white-space: nowrap; }
+.sna #tk-clear[hidden] { display: none; }
+.sna .sna-tk-table .sna-tk-empty { color: var(--sna-muted); text-align: left; }
 .sna .sna-tk-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--sna-muted) transparent; }
 .sna .sna-tk-table { width: 100%; border-collapse: collapse; font-size: .75rem; font-variant-numeric: tabular-nums; }
 .sna .sna-tk-table th { position: sticky; top: 0; z-index: 1; padding: 0; background: var(--sna-ground); text-align: left; box-shadow: inset 0 -1px var(--sna-line); }
@@ -388,6 +392,7 @@
 .sna .sna-tk-rank li.sna-tk-up { z-index: 2; }
 .sna .sna-tk-rank li.sna-tk-none > * { opacity: .45; }
 .sna .sna-tk-rn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sna .sna-tk-rn img { width: 16px; height: 16px; object-fit: contain; vertical-align: -3px; margin-right: .45em; }
 .sna .sna-tk-rn b { font-family: var(--sna-display); font-weight: 500; margin-right: .35em; }
 .sna .sna-tk-rb { height: 7px; border-radius: 4px; background: var(--sna-line); overflow: hidden; }
 .sna .sna-tk-rb i { display: block; height: 100%; width: 0; background: var(--sna-teal); transition: width .5s; }
@@ -630,7 +635,7 @@
     <div class="sna-tk-ranks" data-source="takeoffs airports">
       <div><h3 id="tk-ra-h">On time by airline</h3><ul class="sna-tk-rank" id="tk-ra" aria-labelledby="tk-ra-h"></ul></div>
       <div hidden><h3 id="tk-rd-h">On time by airport</h3><ul class="sna-tk-rank" id="tk-rd" aria-labelledby="tk-rd-h"></ul></div>
-      <div class="sna-tk-flights"><h3 id="tk-fl-h">Flights</h3>
+      <div class="sna-tk-flights"><h3 id="tk-fl-h">Flights<button type="button" id="tk-clear" hidden></button></h3>
         <div class="sna-tk-scroll" tabindex="0" role="region" aria-labelledby="tk-fl-h"><table class="sna-tk-table" aria-labelledby="tk-fl-h">
           <thead><tr><th scope="col" data-k="time" aria-sort="descending"><button type="button">Time</button></th><th scope="col" data-k="flight"><button type="button">Flight</button></th><th scope="col" data-k="dest"><button type="button">To</button></th><th scope="col" data-k="late"><button type="button">Status</button></th></tr></thead>
           <tbody id="tk-board"></tbody></table></div></div>
@@ -639,7 +644,7 @@
     <div class="sna-card sna-tk-stage" data-source="takeoffs airports"><canvas id="tk-map" role="img" aria-label="Animated map of flights leaving SNA for their destinations. On-time flights smile, delayed flights frown, cancelled flights cry at the gate. Each destination is a pie chart of its on-time, delayed and cancelled flights so far."></canvas></div>
     </div>
     </div>
-    <p class="sna-chart-note">Each destination is a pie of its flights so far: teal on time, yellow delayed, red cancelled. Bigger pies mean more flights. The list ranks airlines by share on time so far, best first, with on-time flights over total; ties go to whoever has more flights. Cancelled flights count as not on time. Delayed means the flight arrived 15 minutes or more behind schedule. Cancelled flights never leave the gate. Flight time is taxi-out plus time in the air. One Delta flight to Seattle scheduled that day left 15 hours late, on August 1, and is left out.</p>
+    <p class="sna-chart-note">Each destination is a pie of its flights so far: teal on time, yellow delayed, red cancelled. Bigger pies mean more flights. Click a destination to see only its flights in the table; click it again to see them all. The list ranks airlines by share on time so far, best first, with on-time flights over total; ties go to whoever has more flights. Cancelled flights count as not on time. Delayed means the flight arrived 15 minutes or more behind schedule. Cancelled flights never leave the gate. Flight time is taxi-out plus time in the air. One Delta flight to Seattle scheduled that day left 15 hours late, on August 1, and is left out.</p>
   </section>
 
   <div class="sna-detailbar"><button class="sna-reset sna-details-btn" type="button" id="sna-details-btn" aria-expanded="false" aria-controls="sna-details">Details</button></div>
@@ -1104,8 +1109,9 @@ const takeoffs = (() => {
     return {
       set(items) {
         last = '';
-        rows = items.map(([key, code, name]) => {
+        rows = items.map(([key, code, name, logo]) => {
           const li = el('li'), n = el('span', 'sna-tk-rn'), bar = el('span', 'sna-tk-rb'), fill = el('i'), pct = el('span', 'sna-tk-rp'), cnt = el('span', 'sna-tk-rc');
+          if (logo) { const im = el('img'); im.src = logo; im.alt = ''; n.append(im); }
           if (code) { const b = el('b'); b.textContent = code; n.append(b); }
           n.append(name); n.title = name; bar.append(fill); li.append(n, bar, pct, cnt);
           return { key, li, fill, pct, cnt, pos: -1 };
@@ -1131,7 +1137,7 @@ const takeoffs = (() => {
   }
   // the flight table: everything that has left (or been cancelled) by the clock, sortable by any column
   const flights = (() => {
-    const body = $('#tk-board'), heads = $$('.sna-tk-table th'); let key = 'time', dir = -1, shown = -1;
+    const body = $('#tk-board'), heads = $$('.sna-tk-table th'); let key = 'time', dir = -1, shown = -1, only = null;
     const val = { time: (p) => p.time, flight: (p) => p.code + String(p.flight).padStart(5, '0'), dest: (p) => p.dest, late: (p) => p.mood === 2 ? 1e6 : p.mood === 1 ? p.late : p.late - 1e5 };
     const row = (p) => {
       if (p.tr) return p.tr;
@@ -1140,11 +1146,12 @@ const takeoffs = (() => {
       return tr;
     };
     function update(force) {
-      const gone = P.filter((p) => now >= p.time);
+      const gone = P.filter((p) => now >= p.time && (!only || p.dest === only));
       if (gone.length === shown && !force) return;
       shown = gone.length;
       const f = val[key];
       body.replaceChildren(...gone.sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || b.time - a.time; }).map(row));
+      if (only && !gone.length) { const tr = el('tr'), td = el('td', 'sna-tk-empty'); td.colSpan = 4; td.textContent = 'No flights yet'; tr.append(td); body.append(tr); }
     }
     heads.forEach((h) => h.querySelector('button').addEventListener('click', () => {
       const k = h.dataset.k;
@@ -1152,7 +1159,15 @@ const takeoffs = (() => {
       heads.forEach((o) => { if (o === h) o.setAttribute('aria-sort', dir > 0 ? 'ascending' : 'descending'); else o.removeAttribute('aria-sort'); });
       update(true); $('.sna-tk-scroll').scrollTop = 0;
     }));
-    return { update, reset() { shown = -1; } };
+    // one destination at a time; choosing it again, or null, shows every flight
+    function filter(code) {
+      only = code && code !== only ? code : null;
+      const b = $('#tk-clear'), p = only && P.find((x) => x.dest === only);
+      b.hidden = !only; if (only) { b.textContent = 'To ' + only + ' \u00d7'; b.title = 'Show all flights'; b.setAttribute('aria-label', 'Showing flights to ' + p.city + '. Show all flights'); }
+      update(true); $('.sna-tk-scroll').scrollTop = 0;
+    }
+    $('#tk-clear').addEventListener('click', () => filter(null));
+    return { update, filter, get only() { return only; }, reset() { shown = -1; } };
   })();
   const rankA = ranker('#tk-ra'), rankD = ranker('#tk-rd');
   function draw(t) {
@@ -1182,7 +1197,9 @@ const takeoffs = (() => {
         pie.forEach((c, m) => { if (!c) return; const to = from + c / sum * 2 * Math.PI; cx.beginPath(); if (c < sum) cx.moveTo(a[0], a[1]); cx.arc(a[0], a[1], dot, from, to); cx.closePath(); cx.fillStyle = [C.teal, C.mustard, C.tomato][m]; cx.fill(); from = to; });
         cx.beginPath(); cx.arc(a[0], a[1], dot, 0, 7); cx.strokeStyle = C.paper; cx.lineWidth = 1; cx.stroke();
       } else { cx.beginPath(); cx.arc(a[0], a[1], k === 'SNA' ? 5.5 : dot, 0, 7); cx.fillStyle = k === 'SNA' ? C.tomato : C.ink; cx.fill(); }
-      if (W > 520 || k === 'SNA') { cx.fillStyle = C.ink; cx.fillText(k, a[0], a[1] + (k === 'SNA' ? 22 : -dot - 5)); }
+      radius[k] = dot;
+      if (k === flights.only) { cx.beginPath(); cx.arc(a[0], a[1], dot + 4, 0, 7); cx.strokeStyle = C.ink; cx.lineWidth = 2.5; cx.stroke(); }
+      if (W > 520 || k === 'SNA' || k === flights.only) { cx.fillStyle = C.ink; cx.fillText(k, a[0], a[1] + (k === 'SNA' ? 22 : -dot - 5)); }
     });
     crying.forEach((p) => { const rise = Math.min(1, (now - p.sched) / 12), r = R * 1.5, tx = Math.max(r * 2.4, SNA[0] - 52) + Math.floor(p.seat / 3) * r * 4.6, ty = SNA[1] + 66 + (p.seat % 3) * r * 3.5; const x = SNA[0] + (tx - SNA[0]) * ease(rise), y = SNA[1] + (ty - SNA[1]) * ease(rise); face(cx, x, y + Math.sin(t / 130 + p.seat) * 1.5, r, 2, t / 16); cx.fillStyle = C.tomato; cx.fillText(p.code + ' ' + p.flight, x, y + r * 2.6); });
     live.sort((a, b) => a[1] - b[1]).forEach(([p, u]) => { const q = at(p, ease(u)), grow = Math.min(1, u * p.dur / 6), r = R * (.5 + .5 * grow) * (p.mood ? 1.12 : 1); face(cx, q[0], q[1] + (p.mood ? Math.sin(t / 220 + p.flight) * 1.6 : 0), r, p.mood, t); });
@@ -1204,6 +1221,19 @@ const takeoffs = (() => {
     }
     draw(t); raf = requestAnimationFrame(frame);
   }
+  // the destination under the pointer: nearest dot or its label, with some slack for fingers
+  const radius = {};
+  function hit(e) {
+    const b = cv.getBoundingClientRect(), k = 960 / b.width, x = (e.clientX - b.left) * k, y = (e.clientY - b.top) * k; let best = null, near = 14 * k;
+    Object.keys(AP).forEach((c) => {
+      if (c === 'SNA') return;
+      const a = AP[c], q = radius[c] || 2, d = Math.min(Math.hypot(x - a[0], y - a[1]), W > 520 ? Math.hypot(x - a[0], y - (a[1] - q - 9)) + 1 : 1e9);
+      if (d < Math.max(near, best ? 0 : q)) { best = c; near = d; }
+    });
+    return best;
+  }
+  cv.addEventListener('click', (e) => flights.filter(hit(e)));
+  cv.addEventListener('pointermove', (e) => { cv.style.cursor = hit(e) ? 'pointer' : ''; });
   const kick = () => { if (!raf && visible && P.length) { prev = 0; raf = requestAnimationFrame(frame); } };
   function setPlay(v) { playing = v; $('#tk-play').textContent = v ? 'Pause' : now >= T1 ? 'Replay' : 'Play'; }
   $('#tk-play').addEventListener('click', () => { if (!playing && now >= T1) now = T0; setPlay(!playing); });
@@ -1230,7 +1260,7 @@ const takeoffs = (() => {
       P.forEach((p) => { p.time = p.mood === 2 ? p.sched : p.dep; p.city = (airports.find((a) => a.code === p.dest) || {}).city || p.dest; });
       if (!P.length) return;
       const city = Object.fromEntries(airports.map((a) => [a.code, a.city]));
-      rankA.set([...new Set(P.map((p) => p.airline))].map((a) => [a, '', a]));
+      rankA.set([...new Set(P.map((p) => p.airline))].map((a) => [a, '', a, ((window.SNA_LOGOS || {})[a] || {}).png]));
       rankD.set([...new Set(P.map((p) => p.dest))].map((d) => [d, d, (city[d] || '').split(',')[0]]));
       T0 = Math.min(...P.map((p) => p.sched)) - 15; T1 = Math.max(...P.map((p) => p.dep + p.dur)) + 20;
       now = T0; flights.reset();
