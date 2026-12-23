@@ -373,6 +373,26 @@
 .sna .sna-tk-f { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sna .sna-tk-s { font-size: .6875rem; font-family: var(--sna-display); letter-spacing: .08em; text-transform: uppercase; }
 .sna .sna-tk-s0 { color: var(--sna-teal); } .sna .sna-tk-s1 { color: #a8740c; } .sna .sna-tk-s2 { color: var(--sna-tomato); }
+.sna .sna-tk-main { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.sna .sna-tk-ranks { display: grid; gap: .9rem; min-width: 0; }
+.sna .sna-tk-ranks h3 { margin: 0 0 .3rem; font-family: var(--sna-display); font-weight: 500; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--sna-muted); }
+.sna .sna-tk-right { display: grid; gap: .8rem; min-width: 0; }
+.sna .sna-tk-rank { position: relative; margin: 0; padding: 0; list-style: none; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.sna .sna-tk-rank li { position: absolute; inset: 0 0 auto 0; height: 20px; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 3rem 2.4rem 2.5rem; gap: .35rem; align-items: center; background: var(--sna-ground); transition: transform .65s cubic-bezier(.3, .8, .3, 1); }
+.sna .sna-tk-rank li.sna-tk-up { z-index: 2; }
+.sna .sna-tk-rank li.sna-tk-none > * { opacity: .45; }
+.sna .sna-tk-rn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sna .sna-tk-rn b { font-family: var(--sna-display); font-weight: 500; margin-right: .35em; }
+.sna .sna-tk-rb { height: 7px; border-radius: 4px; background: var(--sna-line); overflow: hidden; }
+.sna .sna-tk-rb i { display: block; height: 100%; width: 0; background: var(--sna-teal); transition: width .5s; }
+.sna .sna-tk-rp { text-align: right; font-weight: 700; }
+.sna .sna-tk-rc { text-align: right; color: var(--sna-muted); font-size: .6875rem; }
+@media (max-width: 860px) {
+  .sna .sna-tk-main { grid-template-columns: minmax(0, 1fr); }
+  .sna .sna-tk-right { order: -1; }
+  .sna .sna-tk-ranks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem 1.5rem; align-items: start; }
+}
+@media (prefers-reduced-motion: reduce) { .sna .sna-tk-rank li, .sna .sna-tk-rb i { transition: none; } }
 .sna #airline-table td[data-col="hassle"] { font-weight: 700; }
 .sna.sna-static #price-scatter { display: none; }
 .sna #price-scatter .sna-chart-title { margin: 0; }
@@ -600,9 +620,17 @@
       <input id="tk-scrub" type="range" min="0" max="1000" value="0" aria-label="Time of day">
       <div class="sna-tk-speeds" role="group" aria-label="Speed"><button class="sna-reset sna-tk-speed" type="button" data-s="0.5" aria-pressed="false">&frac12;&times;</button><button class="sna-reset sna-tk-speed" type="button" data-s="1" aria-pressed="false">1&times;</button><button class="sna-reset sna-tk-speed" type="button" data-s="3" aria-pressed="true">3&times;</button></div>
     </div>
+    <div class="sna-tk-main">
+    <div class="sna-tk-ranks" data-source="takeoffs airports">
+      <div><h3 id="tk-ra-h">On time by airline</h3><ul class="sna-tk-rank" id="tk-ra" aria-labelledby="tk-ra-h"></ul></div>
+      <div><h3 id="tk-rd-h">On time by airport</h3><ul class="sna-tk-rank" id="tk-rd" aria-labelledby="tk-rd-h"></ul></div>
+    </div>
+    <div class="sna-tk-right">
     <div class="sna-card sna-tk-stage" data-source="takeoffs airports"><canvas id="tk-map" role="img" aria-label="Animated map of flights leaving SNA for their destinations. On-time flights smile, delayed flights frown, cancelled flights cry at the gate. Each destination is a pie chart of its on-time, delayed and cancelled flights so far."></canvas></div>
     <ul class="sna-tk-board" id="tk-board" data-source="takeoffs"></ul>
-    <p class="sna-chart-note">Each destination is a pie of its flights so far: teal on time, yellow delayed, red cancelled. Bigger pies mean more flights. Delayed means the flight arrived 15 minutes or more behind schedule. Cancelled flights never leave the gate. Flight time is taxi-out plus time in the air. One Delta flight to Seattle scheduled that day left 15 hours late, on August 1, and is left out.</p>
+    </div>
+    </div>
+    <p class="sna-chart-note">Each destination is a pie of its flights so far: teal on time, yellow delayed, red cancelled. Bigger pies mean more flights. The lists rank airlines and airports by share on time so far, best first, with on-time flights over total; ties go to whoever has more flights. Cancelled flights count as not on time. Delayed means the flight arrived 15 minutes or more behind schedule. Cancelled flights never leave the gate. Flight time is taxi-out plus time in the air. One Delta flight to Seattle scheduled that day left 15 hours late, on August 1, and is left out.</p>
   </section>
 
   <div class="sna-detailbar"><button class="sna-reset sna-details-btn" type="button" id="sna-details-btn" aria-expanded="false" aria-controls="sna-details">Details</button></div>
@@ -1061,13 +1089,45 @@ const takeoffs = (() => {
   [0, 1, 2].forEach((m) => { const g = $('#tk-k' + m).getContext('2d'); face(g, 26, 22, 11, m, 12); });
   const tkClock = (m) => { m = Math.round(m); const h = Math.floor(m / 60) % 24, mm = m % 60; return ((h + 11) % 12 + 1) + ':' + String(mm).padStart(2, '0') + (h < 12 ? ' AM' : ' PM') + (m >= 1440 ? ' +1' : ''); };
   function size() { const w = cv.clientWidth; if (!w) return; const dpr = window.devicePixelRatio || 1; W = w; K = w / 960; cv.width = Math.round(w * dpr); cv.height = Math.round(w * 590 / 960 * dpr); cx.setTransform(dpr * K, 0, 0, dpr * K, 0, 0); R = Math.min(20, 8.5 * Math.max(1, 560 / w)); }
+  // a ranked list whose rows slide to their new places when the order changes
+  function ranker(id) {
+    const ul = $(id), H = 20; let rows = [], last = '';
+    return {
+      set(items) {
+        last = '';
+        rows = items.map(([key, code, name]) => {
+          const li = el('li'), n = el('span', 'sna-tk-rn'), bar = el('span', 'sna-tk-rb'), fill = el('i'), pct = el('span', 'sna-tk-rp'), cnt = el('span', 'sna-tk-rc');
+          if (code) { const b = el('b'); b.textContent = code; n.append(b); }
+          n.append(name); n.title = name; bar.append(fill); li.append(n, bar, pct, cnt);
+          return { key, li, fill, pct, cnt, pos: -1 };
+        }).sort((a, b) => a.key < b.key ? -1 : 1);
+        ul.style.height = rows.length * H + 'px'; ul.replaceChildren(...rows.map((o) => o.li));
+      },
+      update(tallies) {
+        const s = JSON.stringify(tallies);
+        if (s === last) return;
+        last = s;
+        rows.forEach((o) => { const c = tallies[o.key] || [0, 0, 0]; o.ok = c[0]; o.n = c[0] + c[1] + c[2]; o.share = o.n ? o.ok / o.n : -1; });
+        rows.slice().sort((a, b) => b.share - a.share || b.n - a.n || (a.key < b.key ? -1 : 1)).forEach((o, i) => {
+          o.li.classList.toggle('sna-tk-none', !o.n);
+          o.fill.style.width = (o.n ? o.share * 100 : 0) + '%';
+          o.pct.textContent = o.n ? Math.round(o.share * 100) + '%' : '\u2014';
+          o.cnt.textContent = o.n ? o.ok + '/' + o.n : '';
+          if (o.pos === i) return;
+          o.li.classList.toggle('sna-tk-up', i < o.pos);
+          o.pos = i; o.li.style.transform = 'translateY(' + i * H + 'px)'; o.li.setAttribute('aria-posinset', i + 1); o.li.setAttribute('aria-setsize', rows.length);
+        });
+      },
+    };
+  }
+  const rankA = ranker('#tk-ra'), rankD = ranker('#tk-rd');
   function draw(t) {
     cx.clearRect(0, 0, 960, 590);
     cx.fillStyle = C.land; cx.fill(nation);
     if (borders) { cx.strokeStyle = C.paper; cx.lineWidth = 1; cx.stroke(borders); }
     cx.strokeStyle = C.line; cx.lineWidth = 1; cx.stroke(nation);
-    const live = [], crying = [], n = [0, 0, 0], landed = {}, done = {}; let air = 0;
-    const tally = (p) => { (done[p.dest] = done[p.dest] || [0, 0, 0])[p.mood]++; };
+    const live = [], crying = [], n = [0, 0, 0], landed = {}, done = {}, byAir = {}; let air = 0;
+    const tally = (p) => { (done[p.dest] = done[p.dest] || [0, 0, 0])[p.mood]++; (byAir[p.airline] = byAir[p.airline] || [0, 0, 0])[p.mood]++; };
     P.forEach((p) => {
       if (p.mood === 2) { if (now >= p.sched) { n[2]++; crying.push(p); tally(p); } return; }
       if (now < p.dep) return;
@@ -1076,6 +1136,7 @@ const takeoffs = (() => {
       if (u >= 1) { tally(p); landed[p.dest] = Math.max(landed[p.dest] || 0, 1 - (now - p.dep - p.dur) / 25); return; }
       air++; live.push([p, u]);
     });
+    rankA.update(byAir); rankD.update(done);
     live.forEach(([p, u]) => { const e = ease(u); cx.beginPath(); cx.moveTo(SNA[0], SNA[1]); for (let s = 1; s <= 16; s++) { const q = at(p, e * s / 16); cx.lineTo(q[0], q[1]); } cx.strokeStyle = [C.teal, C.mustard][p.mood]; cx.globalAlpha = .35; cx.lineWidth = 1.4 / Math.max(K, .6); cx.stroke(); cx.globalAlpha = 1; });
     cx.textAlign = 'center'; cx.font = '500 ' + Math.max(10, 10.5 / Math.max(K, .55)) + 'px Futura, "Century Gothic", "Trebuchet MS", sans-serif';
     Object.keys(AP).forEach((k) => {
@@ -1137,6 +1198,9 @@ const takeoffs = (() => {
           cxp: SNA[0] + dx / 2 + (dy / len) * bow, cyp: SNA[1] + dy / 2 - (dx / len) * bow, seat: mood === 2 ? seats++ : -1 };
       }).sort((x, y) => x.dep - y.dep);
       if (!P.length) return;
+      const city = Object.fromEntries(airports.map((a) => [a.code, a.city]));
+      rankA.set([...new Set(P.map((p) => p.airline))].map((a) => [a, '', a]));
+      rankD.set([...new Set(P.map((p) => p.dest))].map((d) => [d, d, (city[d] || '').split(',')[0]]));
       T0 = Math.min(...P.map((p) => p.sched)) - 15; T1 = Math.max(...P.map((p) => p.dep + p.dur)) + 20;
       now = T0; lastBoard = -1;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { now = 11 * 60; setPlay(false); }
