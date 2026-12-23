@@ -367,19 +367,21 @@
 .sna #tk-scrub { flex: 1 1 12rem; min-width: 0; accent-color: var(--sna-teal); }
 .sna .sna-tk-speeds { display: flex; gap: .25rem; }
 .sna .sna-tk-speed[aria-pressed="true"] { background: var(--sna-ink); color: var(--sna-paper); border-color: var(--sna-ink); }
-.sna .sna-tk-board { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .2rem 1.2rem; font-variant-numeric: tabular-nums; font-size: .8125rem; min-height: 3.4rem; align-content: start; }
-.sna .sna-tk-board li { display: flex; gap: .6rem; align-items: baseline; border-bottom: 1px solid var(--sna-line); padding: .15rem 0; min-width: 0; }
-.sna .sna-tk-t { font-family: var(--sna-display); }
-.sna .sna-tk-f { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sna .sna-tk-s { font-size: .6875rem; font-family: var(--sna-display); letter-spacing: .08em; text-transform: uppercase; }
-.sna .sna-tk-s0 { color: var(--sna-teal); } .sna .sna-tk-s1 { color: #a8740c; } .sna .sna-tk-s2 { color: var(--sna-tomato); }
 .sna .sna-tk-main { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); gap: 1rem; }
 .sna .sna-tk-ranks { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
-.sna .sna-tk-ranks .sna-tk-board { margin-top: auto; grid-template-columns: minmax(0, 1fr); font-size: .75rem; min-height: 9.6rem; align-content: end; }
-.sna .sna-tk-ranks .sna-tk-board li { gap: .4rem; }
-.sna .sna-tk-ranks .sna-tk-t, .sna .sna-tk-ranks .sna-tk-s { white-space: nowrap; }
-.sna .sna-tk-ranks .sna-tk-s { font-size: .625rem; letter-spacing: .02em; }
 .sna .sna-tk-ranks h3 { margin: 0 0 .3rem; font-family: var(--sna-display); font-weight: 500; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--sna-muted); }
+.sna .sna-tk-flights { flex: 1 1 0; min-height: 7rem; display: flex; flex-direction: column; }
+.sna .sna-tk-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--sna-muted) transparent; }
+.sna .sna-tk-table { width: 100%; border-collapse: collapse; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.sna .sna-tk-table th { position: sticky; top: 0; z-index: 1; padding: 0; background: var(--sna-ground); text-align: left; box-shadow: inset 0 -1px var(--sna-line); }
+.sna .sna-tk-table th button { all: unset; box-sizing: border-box; width: 100%; padding: .15rem 0; cursor: pointer; font-size: .6875rem; font-weight: 400; color: var(--sna-muted); white-space: nowrap; }
+.sna .sna-tk-table th button:hover, .sna .sna-tk-table th[aria-sort] button { color: var(--sna-ink); }
+.sna .sna-tk-table th button:focus-visible { outline: 2px solid var(--sna-teal); outline-offset: -2px; }
+.sna .sna-tk-table th[aria-sort="ascending"] button::after { content: " \25B2"; font-size: .5rem; }
+.sna .sna-tk-table th[aria-sort="descending"] button::after { content: " \25BC"; font-size: .5rem; }
+.sna .sna-tk-table td { height: 20px; padding: 0; border: 0; white-space: nowrap; line-height: 1; }
+.sna .sna-tk-table th:last-child, .sna .sna-tk-table td:last-child { text-align: right; padding-right: .4rem; }
+.sna .sna-tk-s0 { color: var(--sna-teal); } .sna .sna-tk-s1 { color: #a8740c; } .sna .sna-tk-s2 { color: var(--sna-tomato); }
 .sna .sna-tk-right { min-width: 0; }
 .sna .sna-tk-rank { position: relative; margin: 0; padding: 0; list-style: none; font-size: .75rem; font-variant-numeric: tabular-nums; }
 .sna .sna-tk-rank li { position: absolute; inset: 0 0 auto 0; height: 20px; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 3rem 2.4rem 2.5rem; gap: .35rem; align-items: center; background: var(--sna-ground); transition: transform .65s cubic-bezier(.3, .8, .3, 1); }
@@ -394,6 +396,7 @@
 @media (max-width: 860px) {
   .sna .sna-tk-main { grid-template-columns: minmax(0, 1fr); }
   .sna .sna-tk-right { order: -1; }
+  .sna .sna-tk-flights { flex: none; height: 16rem; }
 }
 @media (prefers-reduced-motion: reduce) { .sna .sna-tk-rank li, .sna .sna-tk-rb i { transition: none; } }
 .sna #airline-table td[data-col="hassle"] { font-weight: 700; }
@@ -627,7 +630,10 @@
     <div class="sna-tk-ranks" data-source="takeoffs airports">
       <div><h3 id="tk-ra-h">On time by airline</h3><ul class="sna-tk-rank" id="tk-ra" aria-labelledby="tk-ra-h"></ul></div>
       <div hidden><h3 id="tk-rd-h">On time by airport</h3><ul class="sna-tk-rank" id="tk-rd" aria-labelledby="tk-rd-h"></ul></div>
-      <ul class="sna-tk-board" id="tk-board" data-source="takeoffs"></ul>
+      <div class="sna-tk-flights"><h3 id="tk-fl-h">Flights</h3>
+        <div class="sna-tk-scroll" tabindex="0" role="region" aria-labelledby="tk-fl-h"><table class="sna-tk-table" aria-labelledby="tk-fl-h">
+          <thead><tr><th scope="col" data-k="time" aria-sort="descending"><button type="button">Time</button></th><th scope="col" data-k="flight"><button type="button">Flight</button></th><th scope="col" data-k="dest"><button type="button">To</button></th><th scope="col" data-k="late"><button type="button">Status</button></th></tr></thead>
+          <tbody id="tk-board"></tbody></table></div></div>
     </div>
     <div class="sna-tk-right">
     <div class="sna-card sna-tk-stage" data-source="takeoffs airports"><canvas id="tk-map" role="img" aria-label="Animated map of flights leaving SNA for their destinations. On-time flights smile, delayed flights frown, cancelled flights cry at the gate. Each destination is a pie chart of its on-time, delayed and cancelled flights so far."></canvas></div>
@@ -1064,7 +1070,7 @@ const takeoffs = (() => {
   const G = window.SNA_MAP, nation = new Path2D(G.nation), borders = G.borders ? new Path2D(G.borders) : null;
   const MOOD = { on_time: 0, delayed: 1, cancelled: 2 };
   let P = [], AP = {}, SNA = null, T0 = 0, T1 = 1, sig = '', visible = false, raf = 0;
-  let W = 0, K = 1, R = 9, lastAir = 1, now = 0, speed = 3, playing = true, lastBoard = -1, prev = 0;
+  let W = 0, K = 1, R = 9, lastAir = 1, now = 0, speed = 3, playing = true, prev = 0;
   const at = (p, u) => { const v = 1 - u; return [v * v * SNA[0] + 2 * v * u * p.cxp + u * u * p.a[0], v * v * SNA[1] + 2 * v * u * p.cyp + u * u * p.a[1]]; };
   const ease = (u) => u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
   function face(g, x, y, r, mood, t) {
@@ -1123,6 +1129,31 @@ const takeoffs = (() => {
       },
     };
   }
+  // the flight table: everything that has left (or been cancelled) by the clock, sortable by any column
+  const flights = (() => {
+    const body = $('#tk-board'), heads = $$('.sna-tk-table th'); let key = 'time', dir = -1, shown = -1;
+    const val = { time: (p) => p.time, flight: (p) => p.code + String(p.flight).padStart(5, '0'), dest: (p) => p.dest, late: (p) => p.mood === 2 ? 1e6 : p.mood === 1 ? p.late : p.late - 1e5 };
+    const row = (p) => {
+      if (p.tr) return p.tr;
+      const tr = p.tr = el('tr'); tr.title = p.airline + ' ' + p.flight + ' to ' + p.city;
+      [tkClock(p.time), p.code + ' ' + p.flight, p.dest, p.mood === 2 ? 'Cancelled' : p.mood === 1 ? '+' + p.late + ' min' : 'On time'].forEach((x, i) => { const td = el('td', i === 3 ? 'sna-tk-s' + p.mood : ''); td.textContent = x; tr.append(td); });
+      return tr;
+    };
+    function update(force) {
+      const gone = P.filter((p) => now >= p.time);
+      if (gone.length === shown && !force) return;
+      shown = gone.length;
+      const f = val[key];
+      body.replaceChildren(...gone.sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || b.time - a.time; }).map(row));
+    }
+    heads.forEach((h) => h.querySelector('button').addEventListener('click', () => {
+      const k = h.dataset.k;
+      if (k === key) dir = -dir; else { key = k; dir = k === 'time' || k === 'late' ? -1 : 1; }
+      heads.forEach((o) => { if (o === h) o.setAttribute('aria-sort', dir > 0 ? 'ascending' : 'descending'); else o.removeAttribute('aria-sort'); });
+      update(true); $('.sna-tk-scroll').scrollTop = 0;
+    }));
+    return { update, reset() { shown = -1; } };
+  })();
   const rankA = ranker('#tk-ra'), rankD = ranker('#tk-rd');
   function draw(t) {
     cx.clearRect(0, 0, 960, 590);
@@ -1157,11 +1188,7 @@ const takeoffs = (() => {
     live.sort((a, b) => a[1] - b[1]).forEach(([p, u]) => { const q = at(p, ease(u)), grow = Math.min(1, u * p.dur / 6), r = R * (.5 + .5 * grow) * (p.mood ? 1.12 : 1); face(cx, q[0], q[1] + (p.mood ? Math.sin(t / 220 + p.flight) * 1.6 : 0), r, p.mood, t); });
     $('#tk-clock').textContent = tkClock(now);
     [0, 1, 2].forEach((m) => { $('#tk-n' + m).textContent = n[m]; }); $('#tk-nair').textContent = air; lastAir = air;
-    const gone = P.filter((p) => now >= (p.mood === 2 ? p.sched : p.dep));
-    if (gone.length !== lastBoard) {
-      lastBoard = gone.length;
-      $('#tk-board').replaceChildren(...gone.slice(-6).reverse().map((p) => { const li = el('li'); const mk = (c, x) => { const s = el('span', c); s.textContent = x; return s; }; li.append(mk('sna-tk-t', tkClock(p.mood === 2 ? p.sched : p.dep)), mk('sna-tk-f', p.airline + ' ' + p.flight + ' to ' + p.dest), mk('sna-tk-s sna-tk-s' + p.mood, p.mood === 2 ? 'Cancelled' : p.mood === 1 ? '+' + p.late + ' min' : 'On time')); return li; }));
-    }
+    flights.update();
     if (document.activeElement !== $('#tk-scrub')) $('#tk-scrub').value = Math.round((now - T0) / (T1 - T0) * 1000);
   }
   function frame(t) {
@@ -1181,7 +1208,7 @@ const takeoffs = (() => {
   function setPlay(v) { playing = v; $('#tk-play').textContent = v ? 'Pause' : now >= T1 ? 'Replay' : 'Play'; }
   $('#tk-play').addEventListener('click', () => { if (!playing && now >= T1) now = T0; setPlay(!playing); });
   $('#tk-again').addEventListener('click', () => { now = T0; setPlay(true); });
-  $('#tk-scrub').addEventListener('input', (e) => { now = T0 + (T1 - T0) * e.target.value / 1000; lastBoard = -1; setPlay(playing && now < T1); });
+  $('#tk-scrub').addEventListener('input', (e) => { now = T0 + (T1 - T0) * e.target.value / 1000; setPlay(playing && now < T1); });
   $$('.sna-tk-speed').forEach((b) => b.addEventListener('click', () => { speed = Number(b.dataset.s); $$('.sna-tk-speed').forEach((o) => o.setAttribute('aria-pressed', String(o === b))); }));
   window.addEventListener('resize', size);
   return {
@@ -1200,12 +1227,13 @@ const takeoffs = (() => {
         return { a, mood, code: r.airline_code, airline: r.airline, flight: Number(r.flight), dest: r.dest, sched: Number(r.sched_dep_min), dep: Number(r.dep_min), dur: Math.max(1, Number(r.flight_min)), late: Number(r.arr_delay_min),
           cxp: SNA[0] + dx / 2 + (dy / len) * bow, cyp: SNA[1] + dy / 2 - (dx / len) * bow, seat: mood === 2 ? seats++ : -1 };
       }).sort((x, y) => x.dep - y.dep);
+      P.forEach((p) => { p.time = p.mood === 2 ? p.sched : p.dep; p.city = (airports.find((a) => a.code === p.dest) || {}).city || p.dest; });
       if (!P.length) return;
       const city = Object.fromEntries(airports.map((a) => [a.code, a.city]));
       rankA.set([...new Set(P.map((p) => p.airline))].map((a) => [a, '', a]));
       rankD.set([...new Set(P.map((p) => p.dest))].map((d) => [d, d, (city[d] || '').split(',')[0]]));
       T0 = Math.min(...P.map((p) => p.sched)) - 15; T1 = Math.max(...P.map((p) => p.dep + p.dur)) + 20;
-      now = T0; lastBoard = -1;
+      now = T0; flights.reset();
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { now = 11 * 60; setPlay(false); }
       kick();
     },
